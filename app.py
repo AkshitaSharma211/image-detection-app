@@ -5,7 +5,7 @@ import streamlit as st
 
 from src import config
 from src.errors import AppError
-from ui import detection_view,upload_view
+from ui import detection_view,upload_view,processing_view
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,6 +23,7 @@ def main() -> None:
     try:
         upload_view.render()
         detection_view.render()
+        processing_view.render()
     except AppError as exc:
         # Expected problems: show the exact, user-friendly message.
         st.error(str(exc))
