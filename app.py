@@ -5,7 +5,7 @@ import streamlit as st
 
 from src import config
 from src.errors import AppError
-from ui import detection_view,upload_view,processing_view
+from ui import detection_view,history_view, upload_view,processing_view
 
 logging.basicConfig(
     level=logging.INFO,
@@ -13,22 +13,34 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+PAGES = ["Upload", "Detect", "Process", "History"]
 
 def main() -> None:
     st.set_page_config(page_title="Image Detection App", layout="wide")
     config.ensure_dirs()
 
-    st.title("Image Processing & Object Detection")
+    with st.sidebar:
+        st.title("Image Studio")
+        page = st.radio("Go to", PAGES, key="page")
+        st.divider()
 
     try:
-        upload_view.render()
-        detection_view.render()
-        processing_view.render()
+        upload_view.render_uploader()
+        images = st.session_state.get("images", {})
+
+        if page == "Upload":
+            upload_view.render_previews()
+        elif page == "History":
+            history_view.render()
+        elif not images:
+            st.info("Upload at least one image in the sidebar first.")
+        elif page == "Detect":
+            detection_view.render()
+        elif page == "Process":
+            processing_view.render()
     except AppError as exc:
-        # Expected problems: show the exact, user-friendly message.
         st.error(str(exc))
     except Exception:
-        # Unexpected bugs: log the details, show a generic message.
         logger.exception("Unexpected error")
         st.error("Something went wrong. Please try again or re-upload the image.")
 

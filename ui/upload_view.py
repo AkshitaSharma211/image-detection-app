@@ -1,4 +1,4 @@
-"""Upload screen: multi-file uploader, validation, and preview grid."""
+"""Upload: the uploader lives in the sidebar; previews show on the Upload page."""
 from pathlib import Path
 
 import streamlit as st
@@ -21,43 +21,46 @@ def _unique_name(name: str, taken: dict) -> str:
     return f"{path.stem} ({counter}){path.suffix}"
 
 
-def render() -> None:
-    st.header("1. Upload images")
+def render_uploader() -> None:
+    """Sidebar uploader. Validates files and stores good ones in session_state."""
+    with st.sidebar:
+        uploaded_files = st.file_uploader(
+            "Upload images",
+            type=[ext.lstrip(".") for ext in config.ALLOWED_EXTENSIONS],
+            accept_multiple_files=True,
+            help=f"JPG, JPEG or PNG, up to {config.MAX_FILE_SIZE_MB} MB each.",
+        )
 
-    uploaded_files = st.file_uploader(
-        "Choose one or more images",
-        type=[ext.lstrip(".") for ext in config.ALLOWED_EXTENSIONS],
-        accept_multiple_files=True,
-        help=f"JPG, JPEG or PNG, up to {config.MAX_FILE_SIZE_MB} MB each.",
-    )
+        if not uploaded_files:
+            st.session_state["images"] = {}
+            return
 
-    if not uploaded_files:
-        st.session_state["images"] = {}
-        st.info("Upload at least one image to get started.")
+        valid_images = {}
+        rejected = 0
+        for file in uploaded_files:
+            try:
+                array = validate_image(file.name, file.getvalue())
+                valid_images[_unique_name(file.name, valid_images)] = array
+            except AppError as exc:
+                rejected += 1
+                st.warning(str(exc))
+
+        st.session_state["images"] = valid_images
+        st.caption(
+            f"{len(uploaded_files)} uploaded: "
+            f"{len(valid_images)} ready, {rejected} rejected."
+        )
+
+
+def render_previews() -> None:
+    """Main-area preview grid for the Upload page."""
+    st.header("Uploaded images")
+    images = st.session_state.get("images", {})
+    if not images:
+        st.info("Use the sidebar to upload one or more images.")
         return
-
-    valid_images = {}
-    rejected = 0
-    for file in uploaded_files:
-        try:
-            array = validate_image(file.name, file.getvalue())
-            valid_images[_unique_name(file.name, valid_images)] = array
-        except AppError as exc:
-            rejected += 1
-            st.warning(str(exc))
-
-    st.session_state["images"] = valid_images
-
-    if not valid_images:
-        st.error("None of the uploaded files could be used.")
-        return
-
-    st.success(
-        f"{len(uploaded_files)} uploaded: "
-        f"{len(valid_images)} ready, {rejected} rejected."
-    )
 
     columns = st.columns(PREVIEW_COLUMNS)
-    for index, (name, array) in enumerate(valid_images.items()):
+    for index, (name, array) in enumerate(images.items()):
         with columns[index % PREVIEW_COLUMNS]:
             st.image(array, caption=name, width="stretch")
