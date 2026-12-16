@@ -10,6 +10,7 @@ DB_PATH = DATA_DIR / "history.db"
 # Upload validation
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE_MB = 10
+ALLOWED_FORMATS = {"JPEG", "PNG"}   # what Pillow reports after reading the file's real contents
 
 # Detection
 MODEL_NAME = "yolov8n.pt"
