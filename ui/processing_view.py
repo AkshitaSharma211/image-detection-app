@@ -1,7 +1,8 @@
 """Processing screen: apply edits to one image, chain them, reset to original."""
+from pathlib import Path
 import streamlit as st
 
-from src import config, processing
+from src import config, export, processing
 
 
 def render() -> None:
@@ -61,3 +62,11 @@ def render() -> None:
     with right:
         st.caption(f"Processed {current.shape[1]}x{current.shape[0]}")
         st.image(current, width="stretch")
+        st.download_button(
+            "Download processed image",
+            export.image_to_png_bytes(current),
+            file_name=f"{Path(name).stem}_processed.png",
+            mime="image/png",
+            key=f"dl_proc_{name}",
+            on_click="ignore",
+        )        

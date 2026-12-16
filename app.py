@@ -15,10 +15,30 @@ logger = logging.getLogger(__name__)
 
 PAGES = ["Upload", "Detect", "Process", "History"]
 
+def apply_styles() -> None:
+    st.markdown(
+        """
+        <style>
+        .block-container {padding-top: 2rem; max-width: 1300px;}
+        [data-testid="stSidebar"] {border-right: 1px solid #2A2E3F;}
+        div[data-testid="stMetric"] {
+            background: #1A1D29;
+            border: 1px solid #2A2E3F;
+            border-radius: 12px;
+            padding: 14px 18px;
+        }
+        div[data-testid="stImage"] img {border-radius: 12px;}
+        .stButton > button {border-radius: 10px; font-weight: 600;}
+        h1, h2, h3 {letter-spacing: -0.5px;}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
 def main() -> None:
     st.set_page_config(page_title="Image Detection App", layout="wide")
-    config.ensure_dirs()
-
+    apply_styles()
+    
     with st.sidebar:
         st.title("Image Studio")
         page = st.radio("Go to", PAGES, key="page")

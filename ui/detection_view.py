@@ -1,8 +1,8 @@
 """Detection screen: threshold slider, annotated images, total and per-category counts."""
 import streamlit as st
 
-
-from src import config, history
+from pathlib import Path
+from src import config, export, history
 from src.detector import (
     count_by_category,
     detect,
@@ -35,12 +35,15 @@ def render() -> None:
     for name, image in images.items():
         all_detections = _cached_detect(image)
         shown = filter_by_confidence(all_detections, threshold)
+        shown_dicts = [d.to_dict() for d in shown]
+        annotated = draw_boxes(image, shown)
+        stem = Path(name).stem        
 
         st.subheader(name)
         left, right = st.columns([2, 1])
 
         with left:
-            st.image(draw_boxes(image, shown), width="stretch")
+            st.image(annotated)
 
         with right:
             st.metric("Objects detected", len(shown))
@@ -55,10 +58,35 @@ def render() -> None:
                 try:
                     history.save_record(
                         name,
-                        draw_boxes(image, shown),
-                        [d.to_dict() for d in shown],
+                        annotated,
+                        shown_dicts,
                         threshold,
                     )
                     st.success("Saved to history.")
                 except AppError as exc:
-                    st.error(str(exc))    
+                    st.error(str(exc))
+
+            st.download_button(
+                "Download image with boxes",
+                export.image_to_png_bytes(annotated),
+                file_name=f"{stem}_detected.png",
+                mime="image/png",
+                key=f"dl_img_{name}",
+                on_click="ignore",
+            )
+            st.download_button(
+                "Download results (CSV)",
+                export.detections_to_csv(shown_dicts),
+                file_name=f"{stem}_detections.csv",
+                mime="text/csv",
+                key=f"dl_csv_{name}",
+                on_click="ignore",
+            )
+            st.download_button(
+                "Download results (JSON)",
+                export.detections_to_json(name, threshold, shown_dicts),
+                file_name=f"{stem}_detections.json",
+                mime="application/json",
+                key=f"dl_json_{name}",
+                on_click="ignore",
+            )
