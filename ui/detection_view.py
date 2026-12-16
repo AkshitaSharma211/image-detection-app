@@ -33,7 +33,12 @@ def render() -> None:
     )
 
     for name, image in images.items():
-        all_detections = _cached_detect(image)
+        try:
+            all_detections = _cached_detect(image)
+        except AppError as exc:
+            st.subheader(name)
+            st.error(str(exc))
+            continue
         shown = filter_by_confidence(all_detections, threshold)
         shown_dicts = [d.to_dict() for d in shown]
         annotated = draw_boxes(image, shown)
