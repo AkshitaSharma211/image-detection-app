@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import zipfile
 from collections import Counter
 
 import cv2
@@ -37,3 +38,18 @@ def detections_to_json(image_name: str, threshold: float,
         "detections": detections,
     }
     return json.dumps(payload, indent=2).encode("utf-8")
+
+def build_zip(items: list[dict], threshold: float) -> bytes:
+    """items: [{'name': str, 'annotated': array, 'detections': list[dict]}, ...]
+    Returns a ZIP with <stem>_detected.png, <stem>_detections.csv, <stem>_detections.json per image."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for item in items:
+            stem = item["name"].rsplit(".", 1)[0]
+            archive.writestr(f"{stem}_detected.png", image_to_png_bytes(item["annotated"]))
+            archive.writestr(f"{stem}_detections.csv", detections_to_csv(item["detections"]))
+            archive.writestr(
+                f"{stem}_detections.json",
+                detections_to_json(item["name"], threshold, item["detections"]),
+            )
+    return buffer.getvalue()
