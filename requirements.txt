@@ -6,3 +6,6 @@ numpy==2.5.5
 pandas==3.1.2
 pytest==9.2.0
 *.pt
+fastapi
+uvicorn
+python-multipart
