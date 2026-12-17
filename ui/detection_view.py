@@ -1,4 +1,6 @@
 """Detection screen: threshold slider, annotated images, total and per-category counts."""
+import time
+
 import streamlit as st
 
 from pathlib import Path
@@ -14,7 +16,9 @@ from src.errors import AppError
 @st.cache_data(show_spinner="Detecting objects...")
 def _cached_detect(image):
     """Run YOLO once per distinct image; later calls return the stored result."""
-    return detect(image)
+    start = time.perf_counter()
+    result = detect(image)
+    return result, time.perf_counter() - start
 
 
 def render() -> None:
@@ -34,7 +38,7 @@ def render() -> None:
 
     for name, image in images.items():
         try:
-            all_detections = _cached_detect(image)
+            all_detections, seconds = _cached_detect(image)
         except AppError as exc:
             st.subheader(name)
             st.error(str(exc))
@@ -52,6 +56,10 @@ def render() -> None:
 
         with right:
             st.metric("Objects detected", len(shown))
+            st.caption(
+                f"Inference: {seconds * 1000:.0f} ms | "
+                f"Image: {image.shape[1]}x{image.shape[0]} | Model: {config.MODEL_NAME}"
+            )            
             if shown:
                 st.write("**By category**")
                 for label, count in count_by_category(shown).items():
